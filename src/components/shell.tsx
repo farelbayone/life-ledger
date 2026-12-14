@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ToastProvider } from "@/components/toast";
 import { Bell, CommandPalette, PwaBoot, QuickAdd } from "@/components/tools";
 import { IconActivity, IconChevron, IconDashboard, IconDim, IconMoon, IconSettings, IconSpark, IconSun, IconTasks, IconTrend, IconWallet } from "@/components/icons";
 
@@ -49,6 +50,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <ToastProvider>
     <div className="app-shell min-h-screen md:flex">
       <aside className={`sidebar hidden shrink-0 md:block ${collapsed ? "sidebar-collapsed" : ""}`}>
         <button onClick={toggle} aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"} className="sidebar-toggle"><IconChevron flip={collapsed} /></button>
@@ -101,5 +103,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {ALL.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={active(href) ? "mobile-nav-active" : ""}><span className="mobile-nav-icon"><Icon /></span><small>{label}</small></Link>)}
       </nav>
     </div>
+    </ToastProvider>
   );
 }

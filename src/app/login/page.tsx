@@ -1,7 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
+import { IconGithub } from "@/components/icons";
 
 const MESSAGES: Record<string, string> = {
   session_expired: "Sesi kamu berakhir. Masuk lagi untuk melanjutkan.",
@@ -11,16 +13,26 @@ const MESSAGES: Record<string, string> = {
 
 function LoginInner() {
   const err = useSearchParams().get("error");
-  const login = () =>
-    createBrowserSupabase().auth.signInWithOAuth({
+  const [busy, setBusy] = useState(false);
+  const login = async () => {
+    setBusy(true);
+    await createBrowserSupabase().auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: "read:user" },
     });
+    setBusy(false);
+  };
   return (
-    <main className="mx-auto max-w-sm px-5 py-24">
-      <h1 className="text-2xl font-bold">Masuk ke LifeLedger</h1>
-      {err && <p role="alert" className="mt-4 rounded-lg border p-3 text-sm" style={{ borderColor: "var(--border)" }}>{MESSAGES[err] ?? "Terjadi kesalahan. Coba lagi."}</p>}
-      <button onClick={login} className="mt-6 w-full rounded-lg px-5 py-3 font-semibold text-white" style={{ background: "var(--accent)" }}>Masuk dengan GitHub</button>
+    <main className="auth-wrap">
+      <div className="card auth-card">
+        <div className="brand-mark">L</div>
+        <h1>Masuk ke LifeLedger</h1>
+        <p className="page-sub" style={{ marginTop: 8 }}>Uang, tugas, dan kebiasaanmu dalam satu tempat.</p>
+        {err && <p role="alert" className="mt-5 rounded-xl p-3 text-sm font-semibold" style={{ background: "color-mix(in srgb,var(--neg) 14%,transparent)", color: "var(--neg)" }}>{MESSAGES[err] ?? "Terjadi kesalahan. Coba lagi."}</p>}
+        <button onClick={() => void login()} disabled={busy} className="btn-primary mt-6 w-full"><IconGithub />{busy ? "Mengalihkan…" : "Masuk dengan GitHub"}</button>
+        <Link href="/dashboard?demo=1" className="btn-ghost mt-3 w-full">Coba demo instan</Link>
+        <p className="mt-6 text-xs" style={{ color: "var(--muted)" }}>Dengan masuk, kamu menyetujui <Link href="/privacy" className="link-more">cara data ditangani</Link>.</p>
+      </div>
     </main>
   );
 }

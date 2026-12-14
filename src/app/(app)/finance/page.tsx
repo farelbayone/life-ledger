@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 import { parsePdfLines, parseStatementCsv, type ParsedRow } from "@/lib/parser";
-import { BudgetPanel, RecurringPanel, TxList, type Acc } from "@/components/finance-parts";
+import { useToast } from "@/components/toast";
+import { IconUpload } from "@/components/icons";
+import { BudgetPanel, MonthSummary, RecurringPanel, TxList, type Acc } from "@/components/finance-parts";
 
 const KINDS = ["bca", "mandiri", "bri", "bni", "ewallet", "cash"];
 const box = { background: "var(--surface)", borderColor: "var(--border)" };
@@ -18,6 +20,8 @@ export default function FinancePage() {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("bca");
   const [tick, setTick] = useState(0);
+  const { push } = useToast();
+  useEffect(() => { if (msg) { push(msg, { tone: /gagal|harus|dulu|tidak dapat/i.test(msg) ? "error" : "success", ms: 4500 }); setMsg(""); } }, [msg, push]);
   const load = useCallback(async () => {
     const a = await sb.from("accounts").select("id,name").order("created_at");
     setAccounts((a.data as Acc[] | null) ?? []);
@@ -54,10 +58,10 @@ export default function FinancePage() {
   const bad = rows.filter((r) => !valid(r)).length;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Keuangan</h1>
-      {msg && <p role="status" className="rounded border p-3 text-sm" style={box}>{msg}</p>}
+      <div className="page-head"><div><h1>Keuangan</h1><p className="page-sub">Impor mutasi, atur anggaran, dan pantau pengeluaran bulan ini.</p></div></div>
+      <MonthSummary refreshKey={tick} />
       <section className="rounded-xl border p-4" style={box}>
-        <h2 className="font-semibold">Rekening / dompet</h2>
+        <h2 className="card-title">Rekening / dompet</h2><p className="card-sub">Tambahkan rekening bank, e-wallet, atau tunai.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama rekening" aria-label="Nama rekening" className="rounded border bg-transparent px-2 py-1" style={line} />
           <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Jenis" className="rounded border bg-transparent px-2 py-1" style={line}>{KINDS.map((k) => <option key={k} value={k}>{k.toUpperCase()}</option>)}</select>
@@ -66,8 +70,8 @@ export default function FinancePage() {
         {accounts.length > 0 && <select value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="Rekening aktif" className="mt-3 rounded border bg-transparent px-2 py-1" style={line}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
       </section>
       <section className="rounded-xl border p-4" style={box}>
-        <h2 className="font-semibold">Impor mutasi (CSV atau PDF)</h2>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>File dibaca di browser dan tidak diunggah. Nomor rekening disamarkan sebelum dikirim. <a className="underline" href="/contoh-mutasi.csv" download>Unduh contoh CSV</a></p>
+        <h2 className="card-title flex items-center gap-2"><IconUpload />Impor mutasi (CSV atau PDF)</h2>
+        <p className="card-sub">File dibaca di browser dan tidak diunggah. Nomor rekening disamarkan sebelum dikirim. <a className="link-more" href="/contoh-mutasi.csv" download>Unduh contoh CSV</a></p>
         <input type="file" accept=".csv,.pdf" onChange={(e) => void onFile(e.target.files?.[0])} aria-label="Pilih file mutasi" className="mt-2" />
         {rows.length > 0 && (
           <div className="mt-4 overflow-x-auto">
@@ -80,7 +84,7 @@ export default function FinancePage() {
                   <td><input type="number" value={r.amount ?? ""} onChange={(e) => edit(i, { amount: e.target.value ? Number(e.target.value) : null })} aria-label="Nominal" className="w-28 bg-transparent" /></td>
                   <td><select value={r.type ?? ""} onChange={(e) => edit(i, { type: (e.target.value || null) as ParsedRow["type"] })} aria-label="Tipe" className="bg-transparent"><option value="">?</option><option value="in">Masuk</option><option value="out">Keluar</option></select></td>
                 </tr>))}</tbody></table>
-            <button onClick={() => void save()} className="mt-3 rounded px-4 py-2 text-white" style={{ background: "var(--accent)" }}>Simpan {rows.filter(valid).length} transaksi</button>
+            <button onClick={() => void save()} className="btn-primary mt-3">Simpan {rows.filter(valid).length} transaksi</button>
           </div>)}
       </section>
       <BudgetPanel refreshKey={tick} />

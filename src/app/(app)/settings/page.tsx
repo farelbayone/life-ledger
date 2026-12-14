@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useToast } from "@/components/toast";
+import { ConfirmDialog } from "@/components/dialogs";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 const TABLES = ["accounts", "transactions", "category_rules", "budgets", "recurring_rules", "tasks", "activities"];
@@ -13,6 +15,9 @@ export default function SettingsPage() {
   const sb = createBrowserSupabase();
   const [msg, setMsg] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [asking, setAsking] = useState(false);
+  const { push } = useToast();
+  useEffect(() => { if (msg) { push(msg, { tone: /gagal/i.test(msg) ? "error" : "success" }); setMsg(""); } }, [msg, push]);
   const exportJson = async () => {
     const out: Record<string, unknown[]> = {};
     for (const t of TABLES) out[t] = (await sb.from(t).select("*")).data ?? [];
@@ -32,14 +37,14 @@ export default function SettingsPage() {
   const box = { background: "var(--surface)", borderColor: "var(--border)" };
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Pengaturan akun</h1>
-      {msg && <p role="status" className="rounded border p-3 text-sm" style={box}>{msg}</p>}
-      <section className="rounded-xl border p-4" style={box}><h2 className="font-semibold">Ekspor data pribadi</h2>
-        <div className="mt-2 flex gap-2"><button onClick={() => void exportJson()} className="rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Semua data (JSON)</button><button onClick={() => void exportCsv()} className="rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Transaksi (CSV)</button></div></section>
-      <section className="rounded-xl border p-4" style={box}><h2 className="font-semibold">Privasi</h2><p className="text-sm"><Link href="/privacy" className="underline">Baca bagaimana datamu ditangani</Link></p><button onClick={() => void signOut()} className="mt-2 rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Keluar</button></section>
-      <section className="rounded-xl border p-4" style={{ ...box, borderColor: "#dc2626" }}><h2 className="font-semibold">Hapus akun dan semua data</h2><p className="text-sm">Tindakan ini permanen. Ketik HAPUS untuk mengonfirmasi.</p>
-        <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Konfirmasi" className="mt-2 rounded border bg-transparent px-2 py-1" style={{ borderColor: "var(--border)" }} />
-        <button disabled={confirm !== "HAPUS"} onClick={() => void del()} className="ml-2 rounded bg-red-600 px-3 py-1 text-white disabled:opacity-40">Hapus permanen</button></section>
+      <div className="page-head"><div><h1>Pengaturan</h1><p className="page-sub">Kelola data, privasi, dan akunmu.</p></div></div>
+      <section className="rounded-xl border p-4" style={box}><h2 className="card-title">Ekspor data pribadi</h2><p className="card-sub">Unduh salinan datamu kapan saja.</p>
+        <div className="mt-3 flex flex-wrap gap-2"><button onClick={() => void exportJson()} className="rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Semua data (JSON)</button><button onClick={() => void exportCsv()} className="rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Transaksi (CSV)</button></div></section>
+      <section className="rounded-xl border p-4" style={box}><h2 className="card-title">Privasi & sesi</h2><p className="card-sub"><Link href="/privacy" className="link-more">Baca bagaimana datamu ditangani</Link></p><button onClick={() => void signOut()} className="mt-3 rounded border px-3 py-1" style={{ borderColor: "var(--border)" }}>Keluar</button></section>
+      <section className="rounded-xl border p-4 danger-zone" style={box}><h2 className="card-title" style={{ color: "var(--neg)" }}>Hapus akun dan semua data</h2><p className="card-sub">Tindakan ini permanen. Ketik HAPUS untuk mengonfirmasi.</p>
+        <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Konfirmasi" className="mt-3" placeholder="HAPUS" />
+        <button disabled={confirm !== "HAPUS"} onClick={() => setAsking(true)} className="btn-danger ml-2 disabled:opacity-40">Hapus permanen</button></section>
+      {asking && <ConfirmDialog danger title="Yakin hapus akun?" text="Semua transaksi, tugas, dan aktivitasmu akan dihapus permanen dan tidak bisa dikembalikan." confirmLabel="Ya, hapus semuanya" onConfirm={() => { setAsking(false); void del(); }} onCancel={() => setAsking(false)} />}
     </div>
   );
 }
